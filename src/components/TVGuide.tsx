@@ -131,14 +131,6 @@ const TVGuide = (props: {
         return now >= timeLowerBoundary.current;
     };
 
-    const isEventVisible = (start: number, end: number) => {
-        return (
-            (start >= timeLowerBoundary.current && start <= timeUpperBoundary.current) ||
-            (end >= timeLowerBoundary.current && end <= timeUpperBoundary.current) ||
-            (start <= timeLowerBoundary.current && end >= timeUpperBoundary.current)
-        );
-    };
-
     const getScrollX = (neglect = true) => (neglect ? 0 : scrollX.current);
 
     const setScrollX = (value: number) => (scrollX.current = value);
@@ -500,19 +492,12 @@ const TVGuide = (props: {
             canvas.lineTo(getWidth(), getTopFrom(pos));
             canvas.stroke();
 
-            const epgEvents = epgData.getEvents(pos);
-            let wasVisible = false;
-            //  the list is ordered by time so its only a few events processed
-            epgEvents.forEach((event) => {
-                const isVisible = isEventVisible(event.getStart(), event.getEnd());
-                if (isVisible) {
-                    wasVisible = true;
-                    drawEvent(canvas, pos, event, drawingRect);
-                }
-                if (wasVisible && !isVisible) {
-                    return;
-                }
-            });
+            //  the list is ordered by time so only the events up to the end of the viewport are processed
+            EPGUtils.getEventsInTimeRange(
+                epgData.getEvents(pos),
+                timeLowerBoundary.current,
+                timeUpperBoundary.current
+            ).forEach((event) => drawEvent(canvas, pos, event, drawingRect));
         }
         canvas.globalAlpha = 1;
     };

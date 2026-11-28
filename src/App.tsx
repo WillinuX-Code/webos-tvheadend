@@ -84,7 +84,7 @@ const App = () => {
         try {
             await tvhDataService.awaitReadyness();
         } catch (error) {
-            setDebugInfo('Failed to connect to TVH: '+ + JSON.stringify(error));
+            setDebugInfo('Failed to connect to TVH: ' + JSON.stringify(error));
             setAppViewState(AppViewState.SETTINGS);
             return;
         }

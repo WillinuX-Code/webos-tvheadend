@@ -329,7 +329,7 @@ export default class TVHDataService {
             })
             .catch((error) => {
                 console.log('Failed to retrieve ' + recordingKind + ' recordings: ', JSON.stringify(error));
-                return {} as TVHRecordings<typeof recordingKind>;
+                return { entries: [], total: 0 } as TVHRecordings<typeof recordingKind>;
             });
     }
 

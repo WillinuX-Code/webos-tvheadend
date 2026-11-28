@@ -48,4 +48,10 @@ test.describe('fileIO', () => {
         assert.match(response.errorText, /failed to parse file/);
     });
 
+    test('ignores the filename sent by the caller', async () => {
+        await callFileIO({ filename: '../outside.json', write: true, data: { a: 1 } });
+
+        assert.strictEqual(fs.existsSync(path.join(tmpDir, 'outside.json')), false);
+        assert.deepStrictEqual(JSON.parse(fs.readFileSync('epgcache.json', 'utf8')), { a: 1 });
+    });
 });

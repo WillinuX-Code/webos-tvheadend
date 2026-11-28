@@ -1,5 +1,9 @@
 const fs = require('fs');
 
+// the only file the app needs; the caller's filename is ignored so other apps
+// on the TV cannot read or write arbitrary files through this public method
+const EPG_CACHE_FILE = 'epgcache.json';
+
 exports.handleFileIO = handleFileIO;
 /**
  * Read or write file to disk
@@ -8,7 +12,7 @@ exports.handleFileIO = handleFileIO;
  */
 function handleFileIO(message) {
     if (message.payload.write) {
-        fs.writeFile(message.payload.filename, JSON.stringify(message.payload.data), function (err) {
+        fs.writeFile(EPG_CACHE_FILE, JSON.stringify(message.payload.data), function (err) {
             if (err) {
                 message.respond({
                     returnValue: false,
@@ -24,7 +28,7 @@ function handleFileIO(message) {
     }
 
     if (message.payload.read) {
-        fs.readFile(message.payload.filename, function (err, data) {
+        fs.readFile(EPG_CACHE_FILE, function (err, data) {
             if (err) {
                 message.respond({
                     returnValue: false,

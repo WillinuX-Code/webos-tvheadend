@@ -274,7 +274,7 @@ const TVGuide = (props: {
 
         const channel = epgData.getChannel(focusedChannelPosition.current);
         const imageURL = channel?.getImageURL();
-        const image = imageURL && imageCache.get(imageURL);
+        const image = imageURL && imageCache.get(imageURL.toString());
         if (image) {
             const imageDrawingRect = getDrawingRectForChannelImage(drawingRect, image);
             canvas.drawImage(
@@ -638,7 +638,7 @@ const TVGuide = (props: {
         // Loading channel image into target for
         const channel = epgData.getChannel(position);
         const imageURL = channel?.getImageURL();
-        const image = imageURL && imageCache.get(imageURL);
+        const image = imageURL && imageCache.get(imageURL.toString());
 
         if (image) {
             drawingRect = getDrawingRectForChannelImage(drawingRect, image);

@@ -21,7 +21,7 @@ type AppContext = {
     tvhDataService?: TVHDataService;
     setTvhDataService: (value?: TVHDataService) => void;
     epgData: EPGData;
-    imageCache: Map<URL, HTMLImageElement>;
+    imageCache: Map<string, HTMLImageElement>;
     currentChannelPosition: number;
     setCurrentChannelPosition: (value: number) => void;
     currentRecordingPosition: number;
@@ -42,7 +42,7 @@ export const AppContextProvider = ({ children }: { children: JSX.Element }) => {
     const [locale, setLocale] = useState('en-US');
     const [tvhDataService, setTvhDataService] = useState<TVHDataService>();
     const [epgData] = useState(new EPGData());
-    const [imageCache] = useState(new Map<URL, HTMLImageElement>());
+    const [imageCache] = useState(new Map<string, HTMLImageElement>());
     const [currentChannelPosition, setCurrentChannelPosition] = useState(StorageHelper.getLastChannelIndex());
     const [currentRecordingPosition, setCurrentRecordingPosition] = useState(-1);
     const [appVisibilityState, setAppVisibilityState] = useState(AppVisibilityState.FOCUSED);

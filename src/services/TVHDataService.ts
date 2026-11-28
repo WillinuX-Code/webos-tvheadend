@@ -92,7 +92,7 @@ export default class TVHDataService {
     static M3U_PLAYLIST = 'playlist/%schannels';
 
     //private serviceAdapter = new LunaServiceAdapter();
-    private httpProxyServiceAdapter = Config.httpProxyServiceAdapter;
+    private httpProxyServiceAdapter: HttpProxyInterface;
     private epgCacheService = new EPGCacheService();
     private webosService = new WebOSService();
     private maxTotalEpgEntries = 10000;
@@ -103,7 +103,8 @@ export default class TVHDataService {
     private user?: string;
     private password?: string;
 
-    constructor(settings: TVHDataServiceParms) {
+    constructor(settings: TVHDataServiceParms, httpProxyServiceAdapter = Config.httpProxyServiceAdapter) {
+        this.httpProxyServiceAdapter = httpProxyServiceAdapter;
         this.url = settings.tvhUrl;
         // append trailing slash if it doesn't exist
         if (!this.url?.endsWith('/')) {

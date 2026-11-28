@@ -33,9 +33,21 @@ function handleFileIO(message) {
                 });
                 return;
             }
+            // a corrupt file (e.g. power loss during write) must not crash the service
+            var result;
+            try {
+                result = JSON.parse(data);
+            } catch (parseError) {
+                message.respond({
+                    returnValue: false,
+                    errorText: "failed to parse file: " + parseError.message,
+                    errorCode: -1,
+                });
+                return;
+            }
             message.respond({
                 returnValue: true,
-                result: JSON.parse(data)
+                result: result
             });
         });
     }

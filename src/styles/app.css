@@ -238,3 +238,111 @@ body {
     background-color: rgba(0, 0, 0, 0.5);
     padding: 10px;
 }
+
+.playerControls {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 40px 80px 50px 80px;
+    background: linear-gradient(to top, rgba(5, 16, 24, 0.95) 60%, rgba(5, 16, 24, 0));
+    color: #fff;
+    z-index: 9;
+}
+
+.playerControls-title {
+    font-size: 52px;
+    font-weight: bold;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.playerControls-subtitle {
+    font-size: 32px;
+    color: #969696;
+    margin-bottom: 30px;
+}
+
+.playerControls-row {
+    display: flex;
+    align-items: center;
+}
+
+.playerControls-time {
+    font-size: 40px;
+    min-width: 170px;
+    text-align: center;
+}
+
+.playerControls-progress {
+    flex: 1;
+    height: 16px;
+    margin: 0 20px;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.25);
+    overflow: hidden;
+}
+
+.playerControls-progress-fill {
+    height: 100%;
+    background-color: rgb(65, 182, 230);
+}
+
+.playerControls-button {
+    position: relative;
+    width: 80px;
+    height: 80px;
+    margin-right: 20px;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+.playerControls-button.play:after {
+    content: '';
+    position: absolute;
+    top: 22px;
+    left: 30px;
+    border-style: solid;
+    border-width: 18px 0 18px 30px;
+    border-color: transparent transparent transparent #fff;
+}
+
+.playerControls-button.pause:before,
+.playerControls-button.pause:after {
+    content: '';
+    position: absolute;
+    top: 22px;
+    width: 10px;
+    height: 36px;
+    background-color: #fff;
+}
+
+.playerControls-button.pause:before {
+    left: 26px;
+}
+
+.playerControls-button.pause:after {
+    left: 44px;
+}
+
+.playerControls-hints {
+    margin-top: 30px;
+    font-size: 28px;
+    color: #cccccc;
+}
+
+.playerControls-hints .key {
+    display: inline-block;
+    min-width: 44px;
+    margin: 0 12px 0 40px;
+    padding: 2px 10px;
+    border: 2px solid #cccccc;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.playerControls-hints .key:first-child {
+    margin-left: 0;
+}

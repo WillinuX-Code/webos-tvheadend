@@ -7,6 +7,12 @@ import { AppViewState } from '../App';
 import RecordingList from './RecordingList';
 import EPGEvent from '../models/EPGEvent';
 import EPGChannelRecording from '../models/EPGChannelRecording';
+import PlayerControls from './PlayerControls';
+import PlaybackUtils from '../utils/PlaybackUtils';
+
+const CONTROLS_HIDE_DELAY = 5000;
+const SKIP_BACK_SECONDS = 10;
+const SKIP_FORWARD_SECONDS = 30;
 
 export enum State {
     PLAYER = 'player',
@@ -32,6 +38,7 @@ const Player = () => {
     const audioTracksRef = useRef<AudioTrackList>();
     const textTracksRef = useRef<TextTrackList>();
     const [recordings, setRecordings] = useState<EPGChannelRecording[]>([]);
+    const hideControlsTimeout = useRef<number>();
 
     //const [isVideoPlaying, setIsVideoPlaying] = useState(false);
     const [state, setState] = useState<State>(State.PLAYER);
@@ -44,6 +51,36 @@ const Player = () => {
             return;
         }
         const keyCode = event.keyCode;
+
+        // playback keys, not while the audio/subtitle settings use the arrow keys
+        if (state !== State.RECORDINGS_SETTINGS) {
+            switch (keyCode) {
+                case 13: // ok button
+                    event.stopPropagation();
+                    togglePlay();
+                    return;
+                case 415: // play button
+                    event.stopPropagation();
+                    getMediaElement()?.paused && togglePlay();
+                    showControls();
+                    return;
+                case 19: // pause button
+                    event.stopPropagation();
+                    getMediaElement()?.paused === false && togglePlay();
+                    showControls();
+                    return;
+                case 37: // arrow left
+                case 412: // rewind button
+                    event.stopPropagation();
+                    seekBy(-SKIP_BACK_SECONDS);
+                    return;
+                case 39: // arrow right
+                case 417: // fast forward button
+                    event.stopPropagation();
+                    seekBy(SKIP_FORWARD_SECONDS);
+                    return;
+            }
+        }
 
         switch (keyCode) {
             case 34: // programm down
@@ -71,12 +108,6 @@ const Player = () => {
                 event.stopPropagation();
                 setState(State.RECORDINGS_LIST);
                 break;
-            case 13: {
-                // ok button ->show/disable channel info
-                event.stopPropagation();
-                handleChannelInfoSwitch();
-                break;
-            }
             case 405: // yellow button
             case 89: //'y'
                 event.stopPropagation();
@@ -98,6 +129,50 @@ const Player = () => {
 
     const handleChannelInfoSwitch = () => {
         state !== State.PLAYER_INFO ? setState(State.PLAYER_INFO) : setState(State.PLAYER);
+    };
+
+    /**
+     * hide the controls after a delay, but keep them while paused
+     */
+    const scheduleHideControls = () => {
+        window.clearTimeout(hideControlsTimeout.current);
+        hideControlsTimeout.current = window.setTimeout(() => {
+            if (!getMediaElement()?.paused) {
+                setState(State.PLAYER);
+            }
+        }, CONTROLS_HIDE_DELAY);
+    };
+
+    const showControls = () => {
+        state === State.PLAYER_INFO ? scheduleHideControls() : setState(State.PLAYER_INFO);
+    };
+
+    const togglePlay = () => {
+        const videoElement = getMediaElement();
+        if (!videoElement) return;
+        if (videoElement.paused) {
+            const playPromise = videoElement.play();
+            // workarund for promise not beeing returned in webos 3.x
+            playPromise !== undefined && playPromise.catch((error) => console.log('failed to resume', error));
+        } else {
+            videoElement.pause();
+        }
+        showControls();
+    };
+
+    const seekTo = (seconds: number) => {
+        const videoElement = getMediaElement();
+        if (!videoElement) return;
+        videoElement.currentTime = seconds;
+        showControls();
+    };
+
+    const seekBy = (deltaSeconds: number) => {
+        const videoElement = getMediaElement();
+        const event = getCurrentChannel()?.getEvents()[0];
+        if (!videoElement || !event) return;
+        const duration = PlaybackUtils.getDuration(videoElement.duration, event.getStart(), event.getEnd());
+        seekTo(PlaybackUtils.getSeekTarget(videoElement.currentTime, deltaSeconds, duration));
     };
 
     const handleChannelSettingsSwitch = () => {
@@ -257,6 +332,7 @@ const Player = () => {
         focus();
 
         return () => {
+            window.clearTimeout(hideControlsTimeout.current);
             const videoElement = getMediaElement();
             if (!videoElement) return;
             resetPlayer(videoElement);
@@ -280,6 +356,12 @@ const Player = () => {
         // request focus if none of the other components are active
         if (state === State.PLAYER) {
             focus();
+        }
+        // controls are shown in player info state and hide themselves after a delay
+        if (state === State.PLAYER_INFO) {
+            scheduleHideControls();
+        } else {
+            window.clearTimeout(hideControlsTimeout.current);
         }
     }, [state]);
 
@@ -351,13 +433,21 @@ const Player = () => {
                 />
             )}
 
+            {state === State.PLAYER_INFO && (
+                <PlayerControls
+                    video={getMediaElement()}
+                    recording={getCurrentChannel()}
+                    togglePlay={togglePlay}
+                    seekTo={seekTo}
+                />
+            )}
+
             <video
                 id="myVideo"
                 ref={video}
                 width={getWidth()}
                 height={getHeight()}
                 preload="none"
-                controls
                 onLoadedMetadata={handleLoadedMetaData}
             ></video>
         </div>

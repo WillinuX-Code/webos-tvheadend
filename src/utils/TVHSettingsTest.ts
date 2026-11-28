@@ -17,6 +17,9 @@ export interface ResultItem {
     payload: any;
 }
 
+// proxy failures carry errorText/statusCode, plain JS errors carry message
+type ErrorResponse = Partial<ProxyErrorResponse> & { message?: string };
+
 export default class TVHSettingsTest {
     private tvhService: TVHDataService;
 
@@ -152,10 +155,10 @@ export default class TVHSettingsTest {
         };
     }
 
-    private getErrorText(error: any): string {
+    private getErrorText(error: ErrorResponse): string {
         const isUnauthorized = error.statusCode && error.statusCode === 401;
         const isForbidden = error.statusCode && error.statusCode === 403;
-        let errorText = error.errorText || error.message;
+        let errorText = error.errorText || error.message || 'Unknown error';
         if (isUnauthorized) {
             errorText = 'User authentication is required or provided user/password is wrong';
         }
@@ -165,10 +168,10 @@ export default class TVHSettingsTest {
         return errorText;
     }
 
-    private getErrorTextStream(error: any): string {
+    private getErrorTextStream(error: ErrorResponse): string {
         const isUnauthorized = error.statusCode && error.statusCode === 401;
         const isForbidden = error.statusCode && error.statusCode === 403;
-        let errorText = error.errorText || error.message;
+        let errorText = error.errorText || error.message || 'Unknown error';
         if (isUnauthorized) {
             errorText =
                 'Using Version 4.3 with User Authentication requires activation of "Persistence Token" in the Users Password setttings of TVHeadend';

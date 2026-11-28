@@ -523,11 +523,12 @@ export default class TVHDataService {
                 console.log('epg events received: %d of %d', start + response.entries.length, response.totalCount);
                 if (response.entries.length > 0) {
                     totalCount = response.totalCount;
+                    // index channels once per page instead of searching all channels for every event
+                    const channelsByUuid = new Map<string, EPGChannel>();
+                    this.channels.forEach((channel) => channelsByUuid.set(channel.getUUID(), channel));
                     response.entries.forEach((tvhEvent) => {
                         start++;
-                        this.channels
-                            .find((channel) => channel.getUUID() == tvhEvent.channelUuid)
-                            ?.addEvent(this.toEpgEvent(tvhEvent));
+                        channelsByUuid.get(tvhEvent.channelUuid)?.addEvent(this.toEpgEvent(tvhEvent));
                     });
                 }
 

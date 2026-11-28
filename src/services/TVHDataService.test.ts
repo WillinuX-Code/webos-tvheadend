@@ -137,3 +137,26 @@ describe('TVHDataService EPG', () => {
         expect(eventIds).toEqual([[1, 4], [2]]);
     });
 });
+
+describe('TVHDataService recordings requests', () => {
+    it('requests finished, failed and upcoming recordings in parallel', async () => {
+        jest.spyOn(console, 'log').mockImplementation(() => undefined);
+        const pending: Array<() => void> = [];
+        const proxy: HttpProxyInterface = {
+            call: <T,>() =>
+                new Promise<T>((resolve) =>
+                    pending.push(() => resolve(({ entries: [], total: 0 } as unknown) as T))
+                ),
+            isAvailable: () => Promise.resolve(true)
+        };
+        const service = new TVHDataService(settings, proxy);
+
+        const result = service.retrieveRecordings();
+        await Promise.resolve();
+
+        expect(pending.length).toBe(3);
+        pending.forEach((resolve) => resolve());
+        await expect(result).resolves.toEqual([]);
+        jest.restoreAllMocks();
+    });
+});

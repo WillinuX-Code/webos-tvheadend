@@ -334,9 +334,11 @@ export default class TVHDataService {
     }
 
     async retrieveRecordings(authToken?: string): Promise<EPGChannelRecording[]> {
-        const finishedTVHRecordings = await this.retrieveTVHRecordings('REC_FINISHED');
-        const failedTVHRecordings = await this.retrieveTVHRecordings('REC_FAILED');
-        const upcomingTVHRecordings = await this.retrieveTVHRecordings('REC_UPCOMING');
+        const [finishedTVHRecordings, failedTVHRecordings, upcomingTVHRecordings] = await Promise.all([
+            this.retrieveTVHRecordings('REC_FINISHED'),
+            this.retrieveTVHRecordings('REC_FAILED'),
+            this.retrieveTVHRecordings('REC_UPCOMING')
+        ]);
 
         const recordings: EPGChannelRecording[] = [];
         const tvhRecordings = [

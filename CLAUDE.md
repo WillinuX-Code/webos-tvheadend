@@ -19,7 +19,18 @@ npm run inspect:emu      # attach a Web Inspector (also inspect:tv)
 npm run webos:emu-rm     # uninstall (also webos:tv-rm)
 ```
 
-The repo has no test files. `npm test` runs the CRA Jest runner, and it finds nothing to run.
+### Tests
+
+```sh
+npm run test:ci                  # Jest (CRA, Jest 26) over src/**/*.test.ts, single run
+npm test -- EPGData              # watch mode, filtered to matching test files
+npm run test:service             # Node's built-in test runner over test/service/*.test.js
+```
+
+- App tests live next to the code (`src/**/*.test.ts`). Test pure logic in `models/`, `utils/` and `services/`. `TVHDataService` takes an optional proxy adapter as its second constructor argument, so tests pass a fake instead of mocking `Config`.
+- Service tests live in `test/service/`, not `service/`: `ares-package` ships everything in `service/` to the TV. They call the handlers directly with a fake `{ payload, respond }` message.
+- Canvas components aren't unit tested (jsdom has no canvas); pull logic out into pure functions if it needs coverage.
+- `service/` runs on the TV's Node, which is very old on webOS 3. Match the existing style there (`var`, `function` callbacks) and avoid newer APIs like `Buffer.from`.
 
 On Node 17+, `npm run build` fails with `ERR_OSSL_EVP_UNSUPPORTED` (react-scripts 4 uses webpack 4). Prefix the command with `NODE_OPTIONS=--openssl-legacy-provider`.
 

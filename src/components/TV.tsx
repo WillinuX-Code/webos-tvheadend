@@ -13,6 +13,18 @@ import Spinner from '@enact/moonstone/Spinner';
 import { Panel } from '@enact/moonstone/Panels';
 import { AppViewState } from '../App';
 
+// By default the webOS player buffers ~3s of a live stream before playing, so the
+// first frame stays frozen. These undocumented media pipeline options (seconds) let
+// it start right away; the browser forces userBufferCtrl to false, but passes these.
+const LIVE_MEDIA_OPTION = {
+    option: {
+        bufferControl: {
+            bufferingMinTime: 0,
+            bufferingMaxTime: 2
+        }
+    }
+};
+
 export enum State {
     TV = 'tv',
     EPG = 'epg',
@@ -261,19 +273,15 @@ const TV = () => {
         resetPlayer(videoElement);
         setIsVideoPlaying(false);
 
-        //const options = {
-        //    mediaTransportType: 'URI'
-        //};
-
-        // Convert the created object to JSON string and encode it.
-        //const mediaOption = encodeURI(JSON.stringify(options));
+        // see LIVE_MEDIA_OPTION
+        const mediaOption = encodeURI(JSON.stringify(LIVE_MEDIA_OPTION));
 
         // Add new source element
         const source = document.createElement('source');
 
         // Add attributes to the created source element for media content.
         source.setAttribute('src', dataUrl.toString());
-        //source.setAttribute('type', 'video/mp2t;mediaOption=' + mediaOption);
+        source.setAttribute('type', 'video/mp2t;mediaOption=' + mediaOption);
         //source.setAttribute('src', 'https://www.w3schools.com/html/mov_bbb.mp4');
         //source.setAttribute('type', 'video/mp4');
         videoElement.appendChild(source);

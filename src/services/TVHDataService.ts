@@ -143,7 +143,7 @@ export default class TVHDataService {
         return Promise.resolve();
     }
 
-    async waitUntilLunaServiceAvailable(count: number) {
+    async waitUntilLunaServiceAvailable(count: number): Promise<void> {
         if (count > 5) {
             return Promise.reject('LunaService not available');
         }
@@ -156,14 +156,12 @@ export default class TVHDataService {
             console.log('LunaService not available: retry '+count, error);
         }
 
-         // if no network type is connected we wait 2s and try again
-        setTimeout(() => {
-            this.waitUntilLunaServiceAvailable(count + 1);
-        }, 2000);
-
+        // if luna service is not available we wait 2s and try again
+        await this.delay(2000);
+        return this.waitUntilLunaServiceAvailable(count + 1);
     }
 
-    async waitUntilNetworkAvailable(count: number) {
+    async waitUntilNetworkAvailable(count: number): Promise<void> {
         if (count > 5) {
             return Promise.reject('Network not available');
         }
@@ -182,9 +180,12 @@ export default class TVHDataService {
         }
 
         // if no network type is connected we wait 2s and try again
-        setTimeout(() => {
-            this.waitUntilNetworkAvailable(count + 1);
-        }, 2000);
+        await this.delay(2000);
+        return this.waitUntilNetworkAvailable(count + 1);
+    }
+
+    private delay(millis: number) {
+        return new Promise<void>((resolve) => setTimeout(resolve, millis));
     }
 
     /**

@@ -6,6 +6,7 @@ import ChannelList from './ChannelList';
 import ChannelSettings from './ChannelSettings';
 import EPGUtils from '../utils/EPGUtils';
 import AppContext, { AppVisibilityState } from '../AppContext';
+// @ts-ignore CSS is loaded by the bundler; TypeScript has no declaration for it.
 import '../styles/app.css';
 import StorageHelper from '../utils/StorageHelper';
 import EPGEvent from '../models/EPGEvent';

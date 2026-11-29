@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import CanvasUtils from '../utils/CanvasUtils';
+// @ts-ignore CSS is loaded by the bundler; TypeScript has no declaration for it.
 import '../styles/app.css';
 
 const HEADER_HEIGHT = 130;

@@ -92,7 +92,7 @@ export default class TVHDataService {
     static M3U_PLAYLIST = 'playlist/%schannels';
 
     //private serviceAdapter = new LunaServiceAdapter();
-    private httpProxyServiceAdapter = Config.httpProxyServiceAdapter;
+    private httpProxyServiceAdapter: HttpProxyInterface;
     private epgCacheService = new EPGCacheService();
     private webosService = new WebOSService();
     private maxTotalEpgEntries = 10000;
@@ -103,7 +103,8 @@ export default class TVHDataService {
     private user?: string;
     private password?: string;
 
-    constructor(settings: TVHDataServiceParms) {
+    constructor(settings: TVHDataServiceParms, httpProxyServiceAdapter = Config.httpProxyServiceAdapter) {
+        this.httpProxyServiceAdapter = httpProxyServiceAdapter;
         this.url = settings.tvhUrl;
         // append trailing slash if it doesn't exist
         if (!this.url?.endsWith('/')) {
@@ -143,7 +144,7 @@ export default class TVHDataService {
         return Promise.resolve();
     }
 
-    async waitUntilLunaServiceAvailable(count: number) {
+    async waitUntilLunaServiceAvailable(count: number): Promise<void> {
         if (count > 5) {
             return Promise.reject('LunaService not available');
         }
@@ -156,14 +157,12 @@ export default class TVHDataService {
             console.log('LunaService not available: retry '+count, error);
         }
 
-         // if no network type is connected we wait 2s and try again
-        setTimeout(() => {
-            this.waitUntilLunaServiceAvailable(count + 1);
-        }, 2000);
-
+        // if luna service is not available we wait 2s and try again
+        await this.delay(2000);
+        return this.waitUntilLunaServiceAvailable(count + 1);
     }
 
-    async waitUntilNetworkAvailable(count: number) {
+    async waitUntilNetworkAvailable(count: number): Promise<void> {
         if (count > 5) {
             return Promise.reject('Network not available');
         }
@@ -182,9 +181,12 @@ export default class TVHDataService {
         }
 
         // if no network type is connected we wait 2s and try again
-        setTimeout(() => {
-            this.waitUntilNetworkAvailable(count + 1);
-        }, 2000);
+        await this.delay(2000);
+        return this.waitUntilNetworkAvailable(count + 1);
+    }
+
+    private delay(millis: number) {
+        return new Promise<void>((resolve) => setTimeout(resolve, millis));
     }
 
     /**
@@ -327,14 +329,16 @@ export default class TVHDataService {
             })
             .catch((error) => {
                 console.log('Failed to retrieve ' + recordingKind + ' recordings: ', JSON.stringify(error));
-                return {} as TVHRecordings<typeof recordingKind>;
+                return { entries: [], total: 0 } as TVHRecordings<typeof recordingKind>;
             });
     }
 
     async retrieveRecordings(authToken?: string): Promise<EPGChannelRecording[]> {
-        const finishedTVHRecordings = await this.retrieveTVHRecordings('REC_FINISHED');
-        const failedTVHRecordings = await this.retrieveTVHRecordings('REC_FAILED');
-        const upcomingTVHRecordings = await this.retrieveTVHRecordings('REC_UPCOMING');
+        const [finishedTVHRecordings, failedTVHRecordings, upcomingTVHRecordings] = await Promise.all([
+            this.retrieveTVHRecordings('REC_FINISHED'),
+            this.retrieveTVHRecordings('REC_FAILED'),
+            this.retrieveTVHRecordings('REC_UPCOMING')
+        ]);
 
         const recordings: EPGChannelRecording[] = [];
         const tvhRecordings = [
@@ -521,11 +525,12 @@ export default class TVHDataService {
                 console.log('epg events received: %d of %d', start + response.entries.length, response.totalCount);
                 if (response.entries.length > 0) {
                     totalCount = response.totalCount;
+                    // index channels once per page instead of searching all channels for every event
+                    const channelsByUuid = new Map<string, EPGChannel>();
+                    this.channels.forEach((channel) => channelsByUuid.set(channel.getUUID(), channel));
                     response.entries.forEach((tvhEvent) => {
                         start++;
-                        this.channels
-                            .find((channel) => channel.getUUID() == tvhEvent.channelUuid)
-                            ?.addEvent(this.toEpgEvent(tvhEvent));
+                        channelsByUuid.get(tvhEvent.channelUuid)?.addEvent(this.toEpgEvent(tvhEvent));
                     });
                 }
 

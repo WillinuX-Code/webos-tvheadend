@@ -20,8 +20,9 @@
 
 ## Build
 Normal build without webos running
-* TVGuides.js:getNow() needs to return 1607462851000 as mock timestamp for now
-* TVHDataService:constructor() needs to use MockServiceAdapter instead of LunaServiceAdapter
+* `src/utils/EPGUtils.ts`: `getNow()` needs to return 1607462851000 as mock timestamp for now
+* `src/config/Config.ts`: switch from the prod adapters to the mock adapters (`MockLunaServiceAdapter`, `MockHttpProxyServiceAdapter`, `MockFileServiceAdapter`)
+* Revert both changes before building for webOS
 ```s
 npm run start
 ```

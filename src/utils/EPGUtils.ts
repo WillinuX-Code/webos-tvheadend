@@ -79,4 +79,32 @@ export default class EPGUtils {
         //return 1607462851000; // + 80000000;
         return Date.now();
     }
+
+    /**
+     * true if the event starts, ends or runs within the time range
+     */
+    static isInTimeRange(start: number, end: number, from: number, to: number) {
+        return (start >= from && start <= to) || (end >= from && end <= to) || (start <= from && end >= to);
+    }
+
+    /**
+     * events within the time range, expects events sorted by start time
+     * and stops at the first event after the range
+     */
+    static getEventsInTimeRange<T extends { getStart(): number; getEnd(): number }>(
+        events: T[],
+        from: number,
+        to: number
+    ): T[] {
+        const result: T[] = [];
+        for (let i = 0; i < events.length; i++) {
+            const event = events[i];
+            if (EPGUtils.isInTimeRange(event.getStart(), event.getEnd(), from, to)) {
+                result.push(event);
+            } else if (result.length > 0) {
+                break;
+            }
+        }
+        return result;
+    }
 }

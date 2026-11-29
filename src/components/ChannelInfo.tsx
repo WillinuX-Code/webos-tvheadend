@@ -108,7 +108,7 @@ const ChannelInfo = (props: { unmount: () => void }) => {
         //drawingRect.bottom = getHeight();
         canvas.textAlign = 'left';
         const imageURL = channel.getImageURL();
-        const image = imageURL && imageCache.get(imageURL);
+        const image = imageURL && imageCache.get(imageURL.toString());
         if (image !== undefined) {
             drawingRect = getDrawingRectForChannelImage(drawingRect, image);
             canvas.drawImage(image, drawingRect.left, drawingRect.top, drawingRect.width, drawingRect.height);

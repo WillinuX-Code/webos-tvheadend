@@ -84,7 +84,7 @@ const App = () => {
         try {
             await tvhDataService.awaitReadyness();
         } catch (error) {
-            setDebugInfo('Failed to connect to TVH: '+ + JSON.stringify(error));
+            setDebugInfo('Failed to connect to TVH: ' + JSON.stringify(error));
             setAppViewState(AppViewState.SETTINGS);
             return;
         }
@@ -185,7 +185,7 @@ const App = () => {
             const img = new Image();
             img.src = imageURL.toString();
             img.onload = () => {
-                imageCache.set(imageURL, img);
+                imageCache.set(imageURL.toString(), img);
             };
         });
     };

@@ -47,14 +47,17 @@ export default class EPGData {
         return events[eventPosition];
     }
 
-    getEventBeforeTimestamp(channelPosition: number, timestamp: number) {
+    getEventBeforeTimestamp(channelPosition: number, timestamp: number): EPGEvent | undefined {
         const channel = this.channels[channelPosition];
         const events = channel.getEvents();
 
         // find the first event before the timestamp
         return events
             .filter((event) => event.getEnd() <= timestamp)
-            .reduce((prev, current) => (prev.getEnd() > current.getEnd() ? prev : current));
+            .reduce<EPGEvent | undefined>(
+                (prev, current) => (prev && prev.getEnd() > current.getEnd() ? prev : current),
+                undefined
+            );
     }
 
     getEventAtTimestamp(channelPosition: number, timestamp: number) {
@@ -65,14 +68,17 @@ export default class EPGData {
         return events.find((event) => event.getStart() <= timestamp && timestamp <= event.getEnd());
     }
 
-    getEventAfterTimestamp(channelPosition: number, timestamp: number) {
+    getEventAfterTimestamp(channelPosition: number, timestamp: number): EPGEvent | undefined {
         const channel = this.channels[channelPosition];
         const events = channel.getEvents();
 
         // find the first event after the timestamp
         return events
             .filter((event) => event.getStart() >= timestamp)
-            .reduce((prev, current) => (prev.getStart() < current.getStart() ? prev : current));
+            .reduce<EPGEvent | undefined>(
+                (prev, current) => (prev && prev.getStart() < current.getStart() ? prev : current),
+                undefined
+            );
     }
 
     isRecording(epgEvent: EPGEvent) {

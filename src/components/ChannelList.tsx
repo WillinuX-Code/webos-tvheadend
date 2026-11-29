@@ -259,7 +259,7 @@ const ChannelList = (props: {
 
         // channel logo
         const imageURL = channel.getImageURL();
-        const image = imageURL && imageCache.get(imageURL);
+        const image = imageURL && imageCache.get(imageURL.toString());
         if (image !== undefined) {
             const channelImageRect = getDrawingRectForChannelImage(position, image);
             canvas.drawImage(

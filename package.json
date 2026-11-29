@@ -6,15 +6,19 @@
     "dependencies": {
         "@enact/moonstone": "^3.3.1",
         "@procot/webostv": "^1.2.2",
+        "core-js": "^3.51.0",
         "ilib": "^14.6.2",
         "react": "^16.14.0",
         "react-dom": "^16.14.0",
-        "react-scripts": "^4.0.1"
+        "react-scripts": "^4.0.1",
+        "regenerator-runtime": "^0.14.1"
     },
     "scripts": {
         "start": "react-scripts start",
         "build": "react-scripts build",
         "test": "react-scripts test",
+        "test:ci": "react-scripts test --watchAll=false",
+        "test:service": "node --test \"test/service/*.test.js\"",
         "eject": "react-scripts eject",
         "webos:emu": "npm run build && ares-package build service && ares-install com.willinux.tvh.app_${npm_package_version}_all.ipk -d emulator && ares-launch com.willinux.tvh.app -d emulator",
         "webos:emu-rm": "ares-install -d emulator --remove com.willinux.tvh.app",
@@ -41,6 +45,7 @@
         ]
     },
     "devDependencies": {
+        "@types/jest": "^26.0.24",
         "@types/react": "^17.0.0",
         "@types/react-dom": "^17.0.0",
         "@typescript-eslint/eslint-plugin": "^4.14.0",

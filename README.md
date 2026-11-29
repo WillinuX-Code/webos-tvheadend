@@ -43,6 +43,14 @@ npm run webos:tv
 ares-inspect -d emulator com.willinux.tvh.app --open
 ares-inspect -d tv com.willinux.tvh.app --open
 ```
+## Release
+Releases are built by GitHub Actions when a version tag is pushed:
+```s
+npm version 0.9.0        # or 0.9.0-rc.0 for a pre-release; checks, tests, bumps all version fields, commits and tags v0.9.0
+git push --follow-tags   # the v0.9.0 tag triggers the release workflow
+```
+The workflow publishes the `.ipk` and the Homebrew Channel manifest as a GitHub release.
+
 ## Features
 - EPG
 - Channel List

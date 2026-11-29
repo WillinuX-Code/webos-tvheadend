@@ -20,9 +20,11 @@
         "test:ci": "react-scripts test --watchAll=false",
         "test:service": "node --test \"test/service/*.test.js\"",
         "eject": "react-scripts eject",
-        "webos:emu": "npm run build && ares-package build service && ares-install com.willinux.tvh.app_${npm_package_version}_all.ipk -d emulator && ares-launch com.willinux.tvh.app -d emulator",
+        "preversion": "node scripts/check-release.js && npm run test:ci && npm run test:service",
+        "version": "node scripts/sync-version.js && git add public/appinfo.json service/package.json",
+        "webos:emu": "npm run build && ares-package build service && ares-install com.willinux.tvh.app_$(node -p \"require('./public/appinfo.json').version\")_all.ipk -d emulator && ares-launch com.willinux.tvh.app -d emulator",
         "webos:emu-rm": "ares-install -d emulator --remove com.willinux.tvh.app",
-        "webos:tv": "npm run build && ares-package build service && ares-install com.willinux.tvh.app_${npm_package_version}_all.ipk -d tv && ares-launch com.willinux.tvh.app -d tv",
+        "webos:tv": "npm run build && ares-package build service && ares-install com.willinux.tvh.app_$(node -p \"require('./public/appinfo.json').version\")_all.ipk -d tv && ares-launch com.willinux.tvh.app -d tv",
         "webos:tv-rm": "ares-install -d tv --remove com.willinux.tvh.app",
         "inspect:emu": "ares-inspect -d emulator com.willinux.tvh.app --open",
         "inspect:tv": "ares-inspect -d tv com.willinux.tvh.app --open"

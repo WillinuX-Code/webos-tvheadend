@@ -1,0 +1,57 @@
+# builds and publishes a release when a version tag is pushed
+# (create it with `npm version X.Y.Z && git push --follow-tags`)
+# - vX.Y.Z        -> release, the Homebrew Channel picks it up as latest
+# - vX.Y.Z-rc.N   -> pre-release
+name: Release
+
+on:
+    push:
+        tags:
+            - 'v[0-9]+.[0-9]+.[0-9]+'
+            - 'v[0-9]+.[0-9]+.[0-9]+-*'
+
+permissions:
+    contents: write
+
+jobs:
+    release:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            # @webos-tools/cli needs Node 20+, react-scripts 4 (webpack 4) then needs the legacy OpenSSL provider
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: npm
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Check versions and mock switches
+              run: node scripts/check-release.js "${GITHUB_REF_NAME#v}"
+
+            - name: Test
+              run: |
+                  npm run test:ci
+                  npm run test:service
+
+            - name: Build
+              run: npm run build
+              env:
+                  NODE_OPTIONS: --openssl-legacy-provider
+
+            - name: Package
+              run: |
+                  npx --yes --package @webos-tools/cli@3 ares-package --outdir dist build service
+                  node scripts/gen-manifest.js dist
+
+            - name: Publish release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  TAG="${GITHUB_REF_NAME}"
+                  PRERELEASE=""
+                  case "$TAG" in *-*) PRERELEASE="--prerelease" ;; esac
+                  gh release create "$TAG" dist/*.ipk dist/*.manifest.json \
+                      --title "${TAG#v}" --generate-notes --verify-tag $PRERELEASE

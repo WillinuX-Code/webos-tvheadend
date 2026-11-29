@@ -4,7 +4,6 @@ import CanvasUtils from '../utils/CanvasUtils';
 import AppContext from '../AppContext';
 import ChannelListDetails from './ChannelListDetails';
 import EPGEvent from '../models/EPGEvent';
-// @ts-ignore CSS is loaded by the bundler; TypeScript has no declaration for it.
 import '../styles/app.css';
 import DialogPopup from './DialogPopup';
 import EPGChannelRecording from '../models/EPGChannelRecording';

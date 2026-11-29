@@ -3,7 +3,6 @@ import Rect from '../models/Rect';
 import EPGUtils from '../utils/EPGUtils';
 import CanvasUtils, { WriteTextOptions } from '../utils/CanvasUtils';
 import AppContext from '../AppContext';
-// @ts-ignore CSS is loaded by the bundler; TypeScript has no declaration for it.
 import '../styles/app.css';
 
 const ChannelInfo = (props: { unmount: () => void }) => {

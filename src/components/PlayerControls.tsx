@@ -3,7 +3,6 @@ import AppContext from '../AppContext';
 import EPGChannelRecording from '../models/EPGChannelRecording';
 import EPGUtils from '../utils/EPGUtils';
 import PlaybackUtils from '../utils/PlaybackUtils';
-// @ts-ignore CSS is loaded by the bundler; TypeScript has no declaration for it.
 import '../styles/app.css';
 
 /**

@@ -2,7 +2,6 @@ import React, { useContext, useEffect, useRef, useState } from 'react';
 
 import ChannelSettings from './ChannelSettings';
 import AppContext, { AppVisibilityState } from '../AppContext';
-// @ts-ignore CSS is loaded by the bundler; TypeScript has no declaration for it.
 import '../styles/app.css';
 import { AppViewState } from '../App';
 import RecordingList from './RecordingList';

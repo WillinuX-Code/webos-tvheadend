@@ -107,6 +107,29 @@ body {
     list-style-type: none;
     margin: 0px;
     padding: 0px;
+    /* table layout, so all titles start at the same position after the widest time */
+    display: table;
+    width: 100%;
+}
+
+.channelListDetails .next .list li {
+    display: table-row;
+}
+
+.channelListDetails .next .listItemTime,
+.channelListDetails .next .listItemTitle {
+    display: table-cell;
+    float: none;
+}
+
+.channelListDetails .next .listItemTime {
+    width: 1%;
+    white-space: nowrap;
+}
+
+/* max-width 0 lets the cell take the remaining width and ellipsize instead of growing the table */
+.channelListDetails .next .listItemTitle {
+    max-width: 0;
 }
 
 .separator {
@@ -239,110 +262,179 @@ body {
     padding: 10px;
 }
 
+/* recording player controls, styled like the live tv info bar (ChannelInfo) */
 .playerControls {
     position: absolute;
     left: 0;
     bottom: 0;
     width: 100%;
-    box-sizing: border-box;
-    padding: 40px 80px 50px 80px;
-    background: linear-gradient(to top, rgba(5, 16, 24, 0.95) 60%, rgba(5, 16, 24, 0));
-    color: #fff;
+    height: 150px;
+    display: flex;
+    align-items: center;
+    background: linear-gradient(to right, rgba(11, 39, 58, 0.9), rgba(35, 64, 84, 0.9) 50%, rgba(11, 39, 58, 0.9));
+    color: #cccccc;
     z-index: 9;
 }
 
-.playerControls-title {
-    font-size: 52px;
-    font-weight: bold;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.playerControls-subtitle {
-    font-size: 32px;
-    color: #969696;
-    margin-bottom: 30px;
-}
-
-.playerControls-row {
-    display: flex;
-    align-items: center;
-}
-
-.playerControls-time {
-    font-size: 40px;
-    min-width: 170px;
-    text-align: center;
-}
-
+/* taller transparent hit area above the progress line for the magic remote */
 .playerControls-progress {
-    flex: 1;
-    height: 16px;
-    margin: 0 20px;
-    border-radius: 8px;
-    background-color: rgba(255, 255, 255, 0.25);
-    overflow: hidden;
+    position: absolute;
+    left: 0;
+    top: -36px;
+    width: 100%;
+    height: 50px;
+}
+
+.playerControls-progress-bar {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 14px;
+    background: linear-gradient(
+        to right,
+        rgba(80, 80, 80, 0.75),
+        rgba(200, 200, 200, 0.75) 50%,
+        rgba(80, 80, 80, 0.75)
+    );
+}
+
+/* grows upwards while the magic remote pointer is over it */
+.playerControls-progress:hover .playerControls-progress-bar {
+    height: 22px;
 }
 
 .playerControls-progress-fill {
     height: 100%;
-    background-color: rgb(65, 182, 230);
+    background: linear-gradient(
+        to right,
+        rgba(19, 126, 169, 0.75),
+        rgba(65, 182, 230, 0.75) 50%,
+        rgba(19, 126, 169, 0.75)
+    );
+    /* gradient spans the whole bar, not just the filled part */
+    background-size: 100vw 100%;
+}
+
+.playerControls-logo {
+    flex: none;
+    width: 194px;
+    height: 144px;
+    margin: 0 43px 0 23px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.playerControls-logo img {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.playerControls-info,
+.playerControls-times {
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.playerControls-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.playerControls-times {
+    flex: none;
+    max-width: 50%;
+    padding: 0 27px 0 20px;
+    text-align: right;
+}
+
+.playerControls-title,
+.playerControls-subtitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.playerControls-title,
+.playerControls-time {
+    font-size: 42px;
+    line-height: 50px;
+    font-weight: bold;
+}
+
+.playerControls-subtitle,
+.playerControls-remaining {
+    font-size: 34px;
+    line-height: 42px;
+    color: #969696;
+}
+
+.playerControls-date {
+    font-size: 24px;
+    line-height: 30px;
+    color: rgb(65, 182, 230);
+}
+
+.playerControls-keys {
+    font-size: 20px;
+    line-height: 30px;
+}
+
+.playerControls-keys .color {
+    display: inline-block;
+    width: 20px;
+    height: 10px;
+    margin: 0 7px 0 20px;
+}
+
+.playerControls-keys .color:first-child {
+    margin-left: 0;
+}
+
+.playerControls-keys .green {
+    background-color: #46bb3e;
+}
+
+.playerControls-keys .yellow {
+    background-color: #fbc821;
+}
+
+.playerControls-keys .key {
+    margin: 0 7px 0 20px;
 }
 
 .playerControls-button {
     position: relative;
-    width: 80px;
-    height: 80px;
+    display: inline-block;
+    width: 30px;
+    height: 32px;
     margin-right: 20px;
-    border-radius: 50%;
-    background-color: rgba(255, 255, 255, 0.15);
 }
 
 .playerControls-button.play:after {
     content: '';
     position: absolute;
-    top: 22px;
-    left: 30px;
+    top: 0;
+    left: 2px;
     border-style: solid;
-    border-width: 18px 0 18px 30px;
-    border-color: transparent transparent transparent #fff;
+    border-width: 16px 0 16px 26px;
+    border-color: transparent transparent transparent #cccccc;
 }
 
 .playerControls-button.pause:before,
 .playerControls-button.pause:after {
     content: '';
     position: absolute;
-    top: 22px;
-    width: 10px;
-    height: 36px;
-    background-color: #fff;
+    top: 0;
+    width: 9px;
+    height: 32px;
+    background-color: #cccccc;
 }
 
 .playerControls-button.pause:before {
-    left: 26px;
+    left: 3px;
 }
 
 .playerControls-button.pause:after {
-    left: 44px;
-}
-
-.playerControls-hints {
-    margin-top: 30px;
-    font-size: 28px;
-    color: #cccccc;
-}
-
-.playerControls-hints .key {
-    display: inline-block;
-    min-width: 44px;
-    margin: 0 12px 0 40px;
-    padding: 2px 10px;
-    border: 2px solid #cccccc;
-    border-radius: 8px;
-    text-align: center;
-}
-
-.playerControls-hints .key:first-child {
-    margin-left: 0;
+    left: 18px;
 }

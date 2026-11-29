@@ -14,7 +14,7 @@ const PlayerControls = (props: {
     togglePlay: () => void;
     seekTo: (seconds: number) => void;
 }) => {
-    const { locale } = useContext(AppContext);
+    const { locale, imageCache } = useContext(AppContext);
     const [currentTime, setCurrentTime] = useState(0);
     const [videoDuration, setVideoDuration] = useState(NaN);
     const [isPaused, setIsPaused] = useState(false);
@@ -22,6 +22,8 @@ const PlayerControls = (props: {
     const event = props.recording?.getEvents()[0];
     const duration = PlaybackUtils.getDuration(videoDuration, event?.getStart() || 0, event?.getEnd() || 0);
     const progress = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+    const imageURL = props.recording?.getImageURL();
+    const image = imageURL && imageCache.get(imageURL.toString());
 
     // poll the video element while the controls are shown, cheaper than re-rendering on every timeupdate
     useEffect(() => {
@@ -50,32 +52,51 @@ const PlayerControls = (props: {
         }
     };
 
+    // same layout as the live tv info bar (ChannelInfo): logo | title, subtitle, keys | times
     return (
         <div className="playerControls">
-            <div className="playerControls-title">{event?.getTitle() || props.recording?.getName()}</div>
-            <div className="playerControls-subtitle">
-                {props.recording?.getName()}
-                {event &&
-                    ' · ' +
-                        EPGUtils.getWeekdayName(event.getStart(), locale) +
-                        ' ' +
-                        EPGUtils.toDateString(event.getStart(), locale) +
-                        ' ' +
-                        EPGUtils.toTimeString(event.getStart(), locale)}
-            </div>
-            <div className="playerControls-row">
-                <div className={'playerControls-button ' + (isPaused ? 'play' : 'pause')} onClick={handleTogglePlay} />
-                <div className="playerControls-time">{PlaybackUtils.formatTime(currentTime)}</div>
-                <div className="playerControls-progress" onClick={handleProgressClick}>
+            <div className="playerControls-progress" onClick={handleProgressClick}>
+                <div className="playerControls-progress-bar">
                     <div className="playerControls-progress-fill" style={{ width: progress + '%' }} />
                 </div>
-                <div className="playerControls-time">{PlaybackUtils.formatTime(duration)}</div>
             </div>
-            <div className="playerControls-hints">
-                <span className="key">◀</span> -10s
-                <span className="key">OK</span> {isPaused ? 'Play' : 'Pause'}
-                <span className="key">▶</span> +30s
-                <span className="key">▲▼</span> Recordings
+            <div className="playerControls-logo">{image && <img src={image.src} alt="" />}</div>
+            <div className="playerControls-info">
+                <div className="playerControls-title">{event?.getTitle() || props.recording?.getName()}</div>
+                <div className="playerControls-subtitle">{event?.getSubTitle() || props.recording?.getName()}</div>
+                <div className="playerControls-keys">
+                    <span className="color green" />
+                    Menu
+                    <span className="color yellow" />
+                    Audio
+                    <span className="key">◀</span>
+                    -10s
+                    <span className="key">▶</span>
+                    +30s
+                    <span className="key">OK</span>
+                    {isPaused ? 'Play' : 'Pause'}
+                    <span className="key">▲▼</span>
+                    Recordings
+                </div>
+            </div>
+            <div className="playerControls-times">
+                <div className="playerControls-time">
+                    <div
+                        className={'playerControls-button ' + (isPaused ? 'play' : 'pause')}
+                        onClick={handleTogglePlay}
+                    />
+                    {PlaybackUtils.formatTime(currentTime) + ' / ' + PlaybackUtils.formatTime(duration)}
+                </div>
+                <div className="playerControls-remaining">-{PlaybackUtils.formatTime(duration - currentTime)}</div>
+                {event && (
+                    <div className="playerControls-date">
+                        {EPGUtils.getWeekdayName(event.getStart(), locale) +
+                            ' ' +
+                            EPGUtils.toDateString(event.getStart(), locale) +
+                            ' ' +
+                            EPGUtils.toTimeFrameString(event.getStart(), event.getEnd(), locale)}
+                    </div>
+                )}
             </div>
         </div>
     );

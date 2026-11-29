@@ -11,6 +11,7 @@ service/node_modules
 
 # production
 /build
+/dist
 *.ipk
 
 # misc

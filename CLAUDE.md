@@ -34,7 +34,17 @@ npm run test:service             # Node's built-in test runner over test/service
 
 On Node 17+, `npm run build` fails with `ERR_OSSL_EVP_UNSUPPORTED` (react-scripts 4 uses webpack 4). Prefix the command with `NODE_OPTIONS=--openssl-legacy-provider`.
 
-The `webos:*` scripts need the webOS CLI (`ares-*`) and ares devices named `emulator` and `tv`. The `.ipk` file name comes from `package.json`'s version. A release bumps the version in **three** places, and they must stay in sync: `package.json`, `public/appinfo.json` and `service/package.json`.
+The `webos:*` scripts need the webOS CLI (`ares-*`) and ares devices named `emulator` and `tv`. The `.ipk` file name comes from `public/appinfo.json`'s version.
+
+### Releases
+
+Releases are automated. Run `npm version X.Y.Z` (or `X.Y.Z-rc.N` for a pre-release) on a clean working tree, then `git push --follow-tags`. Never edit the version by hand.
+
+- `preversion` runs `scripts/check-release.js`, which fails if the four version fields differ or if the mock adapters or mock timestamp are active, and then runs both test suites.
+- `version` (`scripts/sync-version.js`) copies the `package.json` version into `public/appinfo.json` and `service/package.json`. npm updates `package-lock.json`. webOS only accepts `X.Y.Z`, so `appinfo.json` gets pre-release versions without the suffix.
+- `.npmrc` makes npm commit `[Release] X.Y.Z` and tag `vX.Y.Z`.
+- Pushing a `vX.Y.Z` or `vX.Y.Z-*` tag runs `.github/workflows/release.yml`. It checks the tag against the versions, tests, builds, packages into `dist/`, writes the Homebrew Channel manifest with the ipk's sha256 (`scripts/gen-manifest.js`) and publishes a GitHub release. Tags with a suffix become pre-releases.
+- The old tags (`0.8.x`, `0.9.x-draft`) have no `v` and don't trigger the workflow.
 
 ### Running in a desktop browser (no webOS)
 

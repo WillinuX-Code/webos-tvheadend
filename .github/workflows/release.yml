@@ -40,6 +40,8 @@ jobs:
               run: npm run build
               env:
                   NODE_OPTIONS: --openssl-legacy-provider
+                  # with CI=true CRA treats warnings as errors, ilib's "Critical dependency" warnings can't be fixed here
+                  CI: false
 
             - name: Package
               run: |

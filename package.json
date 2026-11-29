@@ -18,7 +18,7 @@
         "build": "react-scripts build",
         "test": "react-scripts test",
         "test:ci": "react-scripts test --watchAll=false",
-        "test:service": "node --test \"test/service/*.test.js\"",
+        "test:service": "node --test test/service/*.test.js",
         "eject": "react-scripts eject",
         "preversion": "node scripts/check-release.js && npm run test:ci && npm run test:service",
         "version": "node scripts/sync-version.js && git add public/appinfo.json service/package.json",

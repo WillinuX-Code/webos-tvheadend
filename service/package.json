@@ -1,6 +1,6 @@
 {
     "name": "com.willinux.tvh.app",
-    "version": "0.8.5",
+    "version": "0.8.6",
     "description": "TVHeadend webos service",
     "main": "service.js",
     "author": "Jens Willhardt",

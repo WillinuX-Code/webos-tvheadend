@@ -1,13 +1,14 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import ChannelInfo from './ChannelInfo';
-import TVGuide from './TVGuide';
+import TVGuide, { GuideFocus } from './TVGuide';
+import TVGuideMagazine from './TVGuideMagazine';
 import ChannelHeader from './ChannelHeader';
 import ChannelList from './ChannelList';
 import ChannelSettings from './ChannelSettings';
 import EPGUtils from '../utils/EPGUtils';
 import AppContext, { AppVisibilityState } from '../AppContext';
 import '../styles/app.css';
-import StorageHelper from '../utils/StorageHelper';
+import StorageHelper, { EPGLayout } from '../utils/StorageHelper';
 import EPGEvent from '../models/EPGEvent';
 import Spinner from '@enact/moonstone/Spinner';
 import { Panel } from '@enact/moonstone/Panels';
@@ -53,6 +54,8 @@ const TV = () => {
     const [isVideoPlaying, setIsVideoPlaying] = useState(false);
     const [state, setState] = useState<State>(State.CHANNEL_INFO);
     const [channelNumberText, setChannelNumberText] = useState('');
+    const [epgLayout, setEpgLayout] = useState(StorageHelper.getEpgLayout());
+    const [epgFocus, setEpgFocus] = useState<GuideFocus>();
 
     const focus = () => tvWrapper.current?.focus();
 
@@ -105,6 +108,7 @@ const TV = () => {
             case 406: // blue button show epg
             case 66: // keyboard 'b'
                 event.stopPropagation();
+                setEpgFocus(undefined);
                 setState(State.EPG);
                 break;
             case 13: {
@@ -160,6 +164,13 @@ const TV = () => {
     };
 
     const getMediaElement = () => video.current;
+
+    const switchEpgLayout = (focus: GuideFocus) => {
+        const layout = epgLayout === EPGLayout.GRID ? EPGLayout.MAGAZINE : EPGLayout.GRID;
+        StorageHelper.setEpgLayout(layout);
+        setEpgFocus(focus);
+        setEpgLayout(layout);
+    };
 
     const toggleRecording = (epgEvent: EPGEvent, callback?: () => unknown) => {
         // add current viewing channel to records
@@ -431,9 +442,20 @@ const TV = () => {
                 />
             )}
 
-            {state === State.EPG && (
+            {state === State.EPG && epgLayout === EPGLayout.GRID && (
                 <TVGuide
+                    initialFocus={epgFocus}
                     toggleRecording={(event: EPGEvent, callback: () => unknown) => toggleRecording(event, callback)}
+                    switchLayout={switchEpgLayout}
+                    unmount={() => setState(State.CHANNEL_INFO)}
+                />
+            )}
+
+            {state === State.EPG && epgLayout === EPGLayout.MAGAZINE && (
+                <TVGuideMagazine
+                    initialFocus={epgFocus}
+                    toggleRecording={(event: EPGEvent, callback: () => unknown) => toggleRecording(event, callback)}
+                    switchLayout={switchEpgLayout}
                     unmount={() => setState(State.CHANNEL_INFO)}
                 />
             )}

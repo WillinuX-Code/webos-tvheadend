@@ -2,6 +2,8 @@
  * Created by satadru on 3/31/17.
  */
 export default class EPGUtils {
+    private static timeFormats = new Map<string, Intl.DateTimeFormat>();
+
     static getWeekdayName(dateMillis: number, locale: string) {
         const date = new Date(dateMillis);
         return date.toLocaleString(locale, { weekday: 'short' });
@@ -28,11 +30,13 @@ export default class EPGUtils {
      * @param {Number} time
      */
     static toTimeString(time: number, locale: string) {
-        const options = {
-            hour: '2-digit',
-            minute: '2-digit'
-        } as const;
-        return new Intl.DateTimeFormat(locale, options).format(new Date(time));
+        // creating a formatter is expensive on the TV and the EPG formats a time for every event it draws
+        let format = EPGUtils.timeFormats.get(locale);
+        if (!format) {
+            format = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
+            EPGUtils.timeFormats.set(locale, format);
+        }
+        return format.format(new Date(time));
     }
 
     /**

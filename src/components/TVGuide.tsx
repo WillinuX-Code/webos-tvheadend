@@ -8,6 +8,7 @@ import EPGUtils from '../utils/EPGUtils';
 import CanvasUtils from '../utils/CanvasUtils';
 import EPGEvent from '../models/EPGEvent';
 import AppContext from '../AppContext';
+import EPGDetailsPane from '../utils/EPGDetailsPane';
 import '../styles/app.css';
 
 const DAYS_BACK_MILLIS = 2 * 60 * 60 * 1000; // 2 hours
@@ -15,12 +16,15 @@ const DAYS_BACK_MILLIS = 2 * 60 * 60 * 1000; // 2 hours
 const HOURS_IN_VIEWPORT_MILLIS = 2 * 60 * 60 * 1000; // 2 hours
 const TIME_LABEL_SPACING_MILLIS = 30 * 60 * 1000; // 30 minutes
 
-const VISIBLE_CHANNEL_COUNT = 8; // No of channel to show at a time
-// const VERTICAL_SCROLL_BOTTOM_PADDING_ITEM = VISIBLE_CHANNEL_COUNT / 2 - 1;
-const VERTICAL_SCROLL_TOP_PADDING_ITEM = VISIBLE_CHANNEL_COUNT / 2 - 1;
+const MIN_CHANNEL_LAYOUT_HEIGHT = 75; // rows get stretched to fill the screen height
+
+// focused channel and time, handed over when switching between the EPG layouts
+export type GuideFocus = { channelPosition: number; time: number };
 
 const TVGuide = (props: {
+    initialFocus?: GuideFocus;
     toggleRecording: (event: EPGEvent, callback: () => unknown) => void;
+    switchLayout: (focus: GuideFocus) => void;
     unmount: () => void;
 }) => {
     const { locale, currentChannelPosition, epgData, imageCache, setCurrentChannelPosition } = useContext(AppContext);
@@ -30,8 +34,9 @@ const TVGuide = (props: {
     const programguideContents = useRef<HTMLDivElement>(null);
     const scrollAnimationId = useRef(0);
     const focusedEventPosition = useRef(-1);
-    const focusedChannelPosition = useRef(currentChannelPosition);
-    const timePosition = useRef(EPGUtils.getNow());
+    const detailsVisible = useRef(false);
+    const focusedChannelPosition = useRef(props.initialFocus?.channelPosition ?? currentChannelPosition);
+    const timePosition = useRef(props.initialFocus?.time ?? EPGUtils.getNow());
 
     const millisPerPixel = useRef(0);
     const timeOffset = useRef(0);
@@ -46,7 +51,16 @@ const TVGuide = (props: {
     const mEPGBackground = '#1e1e1e';
     const mChannelLayoutMargin = 3;
     const mChannelLayoutPadding = 10;
-    const mChannelLayoutHeight = 75;
+    const mTimeBarHeight = 70;
+    const mLegendHeight = 44;
+    // No of channels to show at a time, filling the screen height
+    const channelsHeight = window.innerHeight - mTimeBarHeight - mLegendHeight;
+    const visibleChannelCount = Math.max(
+        1,
+        Math.floor(channelsHeight / (MIN_CHANNEL_LAYOUT_HEIGHT + mChannelLayoutMargin))
+    );
+    const verticalScrollTopPaddingItem = Math.ceil(visibleChannelCount / 2) - 1;
+    const mChannelLayoutHeight = Math.floor(channelsHeight / visibleChannelCount) - mChannelLayoutMargin;
     const mChannelLayoutWidth = 120;
     const mChannelLayoutBackground = '#323232';
     const mChannelLayoutBackgroundFocus = 'rgb(50,85,110)';
@@ -58,15 +72,6 @@ const TVGuide = (props: {
     const mEventLayoutTextSize = 28;
     const mEventLayoutRecordingColor = '#ff0000';
 
-    const mDetailsLayoutMargin = 5;
-    const mDetailsLayoutPadding = 8;
-    const mDetailsLayoutTextColor = '#cccccc';
-    const mDetailsLayoutTitleTextSize = 30;
-    const mDetailsLayoutSubTitleTextSize = 26;
-    const mDetailsLayoutSubTitleTextColor = '#969696';
-    const mDetailsLayoutDescriptionTextSize = 28;
-
-    const mTimeBarHeight = 70;
     const mTimeBarTextSize = 32;
     const mTimeBarNowTextSize = 22;
     const mTimeBarLineWidth = 3;
@@ -148,7 +153,7 @@ const TVGuide = (props: {
     };
 
     const getChannelListHeight = () => {
-        return mTimeBarHeight + (mChannelLayoutMargin + mChannelLayoutHeight) * VISIBLE_CHANNEL_COUNT;
+        return mTimeBarHeight + (mChannelLayoutMargin + mChannelLayoutHeight) * visibleChannelCount;
     };
 
     const onDraw = (canvas: CanvasRenderingContext2D) => {
@@ -172,8 +177,8 @@ const TVGuide = (props: {
             drawTimebar(canvas, drawingRect);
             //drawResetButton(canvas, drawingRect);
             drawTimeLine(canvas, drawingRect);
-            // draw details pane
-            drawDetails(canvas, drawingRect);
+            drawLegend(canvas, drawingRect);
+            drawDetails(canvas);
         }
     };
 
@@ -248,107 +253,36 @@ const TVGuide = (props: {
         canvas.fillRect(drawingRect.left, drawingRect.top, drawingRect.width, drawingRect.height);
     };
 
-    const drawDetails = (canvas: CanvasRenderingContext2D, drawingRect: Rect) => {
-        // Background
+    const drawLegend = (canvas: CanvasRenderingContext2D, drawingRect: Rect) => {
         drawingRect.left = getScrollX();
-        drawingRect.top = getChannelListHeight();
-        drawingRect.right = getWidth();
-        drawingRect.bottom = getHeight();
-
-        canvas.fillStyle = '#000000'; //mChannelLayoutBackground'';
-        canvas.fillRect(drawingRect.left, drawingRect.top, drawingRect.width, drawingRect.height);
-
-        // rect for logo
-        drawingRect.left = getScrollX();
-        drawingRect.top = getChannelListHeight();
-        drawingRect.right = drawingRect.left + 450;
-        drawingRect.bottom = getHeight();
-
-        const channel = epgData.getChannel(focusedChannelPosition.current);
-        const imageURL = channel?.getImageURL();
-        const image = imageURL && imageCache.get(imageURL.toString());
-        if (image) {
-            const imageDrawingRect = getDrawingRectForChannelImage(drawingRect, image);
-            canvas.drawImage(
-                image,
-                imageDrawingRect.left,
-                imageDrawingRect.top,
-                imageDrawingRect.width,
-                drawingRect.height
-            );
-        }
-
-        // rect for background
-        drawingRect.left = drawingRect.right;
         drawingRect.top = getChannelListHeight();
         drawingRect.right = getWidth();
         drawingRect.bottom = getHeight();
 
         const focusedEvent = epgData.getEvent(focusedChannelPosition.current, focusedEventPosition.current);
-        if (focusedEvent) {
-            // rect event details
-            drawingRect.left += mDetailsLayoutMargin;
-            drawingRect.top += mDetailsLayoutTitleTextSize + mDetailsLayoutMargin;
-            drawingRect.right -= mDetailsLayoutMargin;
-            drawingRect.bottom -= mDetailsLayoutMargin;
-
-            const leftBeforeRecMark = drawingRect.left;
-            // draw recording mark
-            if (epgData.isRecording(focusedEvent)) {
-                const radius = 10;
-                canvas.fillStyle = mEventLayoutRecordingColor;
-                canvas.beginPath();
-                canvas.arc(drawingRect.left + radius, drawingRect.top, radius, 0, 2 * Math.PI);
-                canvas.fill();
-                drawingRect.left += 2 * radius + mChannelLayoutPadding;
-            }
-            // draw title, description etc
-            CanvasUtils.writeText(canvas, focusedEvent.getTitle(), drawingRect.left, drawingRect.top, {
-                fontSize: mDetailsLayoutTitleTextSize,
-                isBold: true,
-                fillStyle: mDetailsLayoutTextColor
-            });
-            drawingRect.left = leftBeforeRecMark;
-            if (focusedEvent.getSubTitle() !== undefined) {
-                drawDetailsSubtitle(focusedEvent.getSubTitle(), canvas, drawingRect);
-            }
-            drawDetailsTimeInfo(focusedEvent, canvas, drawingRect);
-            if (focusedEvent.getDescription() !== undefined) {
-                drawDetailsDescription(focusedEvent.getDescription(), canvas, drawingRect);
-            }
-        }
+        EPGDetailsPane.drawGuideLegend(
+            canvas,
+            drawingRect,
+            focusedEvent,
+            !!focusedEvent && epgData.isRecording(focusedEvent),
+            'Magazine'
+        );
     };
 
-    const drawDetailsDescription = (description: string, canvas: CanvasRenderingContext2D, drawingRect: Rect) => {
-        const drect = drawingRect.clone();
-        drect.right = getWidth() - 10;
-        drect.top += (mDetailsLayoutTitleTextSize + mDetailsLayoutPadding) * 2 + 3;
-        // draw title, description etc
-        canvas.font = mDetailsLayoutDescriptionTextSize + 'px Moonstone';
-        canvas.fillStyle = mDetailsLayoutTextColor;
-        CanvasUtils.wrapText(canvas, description, drect.left, drect.top, drect.width, mDetailsLayoutTitleTextSize + 5);
-    };
+    const drawDetails = (canvas: CanvasRenderingContext2D) => {
+        const focusedEvent = epgData.getEvent(focusedChannelPosition.current, focusedEventPosition.current);
+        if (!detailsVisible.current || !focusedEvent) return;
 
-    const drawDetailsTimeInfo = (event: EPGEvent, canvas: CanvasRenderingContext2D, drawingRect: Rect) => {
-        const tDrawingRect = drawingRect.clone();
-        tDrawingRect.right = getWidth() - 10;
-        const timeFrameText = EPGUtils.toTimeFrameString(event.getStart(), event.getEnd(), locale);
-        CanvasUtils.writeText(canvas, timeFrameText, tDrawingRect.right, tDrawingRect.top, {
-            fontSize: mDetailsLayoutTitleTextSize,
-            textAlign: 'right',
-            isBold: true
-        });
-    };
-
-    const drawDetailsSubtitle = (subtitle: string, canvas: CanvasRenderingContext2D, drawingRect: Rect) => {
-        const drect = drawingRect.clone();
-        drect.top += mDetailsLayoutTitleTextSize + mDetailsLayoutPadding;
-        CanvasUtils.writeText(canvas, subtitle, drect.left, drect.top, {
-            fontSize: mDetailsLayoutSubTitleTextSize,
-            fillStyle: mDetailsLayoutSubTitleTextColor,
-            isBold: true,
-            maxWidth: drect.width
-        });
+        EPGDetailsPane.drawOverlay(
+            canvas,
+            getWidth(),
+            getHeight(),
+            epgData.getChannel(focusedChannelPosition.current),
+            focusedEvent,
+            epgData.isRecording(focusedEvent),
+            imageCache,
+            locale
+        );
     };
 
     const drawTimebar = (canvas: CanvasRenderingContext2D, drawingRect: Rect) => {
@@ -626,7 +560,7 @@ const TVGuide = (props: {
         const image = imageURL && imageCache.get(imageURL.toString());
 
         if (image) {
-            drawingRect = getDrawingRectForChannelImage(drawingRect, image);
+            drawingRect = EPGDetailsPane.fitImageRect(drawingRect, image, mChannelLayoutPadding);
             canvas.drawImage(image, drawingRect.left, drawingRect.top, drawingRect.width, drawingRect.height);
         } else {
             canvas.textAlign = 'center';
@@ -645,33 +579,6 @@ const TVGuide = (props: {
         }
     };
 
-    const getDrawingRectForChannelImage = (drawingRect: Rect, image: HTMLImageElement) => {
-        drawingRect.left += mChannelLayoutPadding;
-        drawingRect.top += mChannelLayoutPadding;
-        drawingRect.right -= mChannelLayoutPadding;
-        drawingRect.bottom -= mChannelLayoutPadding;
-
-        const imageWidth = image.width;
-        const imageHeight = image.height;
-        const imageRatio = imageHeight / imageWidth;
-
-        const rectWidth = drawingRect.right - drawingRect.left;
-        const rectHeight = drawingRect.bottom - drawingRect.top;
-
-        // Keep aspect ratio.
-        if (imageWidth > imageHeight) {
-            const padding = Math.floor((rectHeight - rectWidth * imageRatio) / 2);
-            drawingRect.top += padding;
-            drawingRect.bottom -= padding;
-        } else if (imageWidth <= imageHeight) {
-            const padding = Math.floor((rectWidth - rectHeight / imageRatio) / 2);
-            drawingRect.left += padding;
-            drawingRect.right -= padding;
-        }
-
-        return drawingRect;
-    };
-
     const recalculateAndRedraw = (withAnimation: boolean) => {
         if (epgData !== null && epgData.hasData()) {
             resetBoundaries();
@@ -683,6 +590,11 @@ const TVGuide = (props: {
         const keyCode = event.keyCode;
         let eventPosition = focusedEventPosition.current;
         const channelPosition = focusedChannelPosition.current;
+
+        if (detailsVisible.current) {
+            handleDetailsKeyPress(event);
+            return;
+        }
 
         // do not pass this event to parents
         switch (keyCode) {
@@ -719,20 +631,55 @@ const TVGuide = (props: {
                 if (eventPosition < 0) break;
                 toggleRecording(channelPosition, eventPosition);
                 break;
+            case 405: // yellow button
+            case 89: // keyboard 'y'
+                event.stopPropagation();
+                props.switchLayout({ channelPosition, time: timePosition.current });
+                break;
             case 461:
             case 406: // blue or back button hide epg/show tv
             case 66: // keyboard 'b'
                 event.stopPropagation();
                 props.unmount();
                 break;
-            case 13: // ok button -> switch to focused channel
+            case 13: // ok button -> show details of the focused event or switch to the focused channel
                 event.stopPropagation();
-                props.unmount();
-                setCurrentChannelPosition(channelPosition);
+                if (eventPosition < 0) {
+                    props.unmount();
+                    setCurrentChannelPosition(channelPosition);
+                    break;
+                }
+                setDetailsVisible(true);
                 break;
             default:
                 console.log('EPG-keyPressed:', keyCode);
         }
+    };
+
+    const handleDetailsKeyPress = (event: React.KeyboardEvent<HTMLDivElement>) => {
+        // the details are on top, so no key goes to the EPG or its parents
+        event.stopPropagation();
+        switch (event.keyCode) {
+            case 13: // ok button -> switch to focused channel
+                props.unmount();
+                setCurrentChannelPosition(focusedChannelPosition.current);
+                break;
+            case 403: // red button
+                toggleRecording(focusedChannelPosition.current, focusedEventPosition.current);
+                break;
+            case 461: // back button
+            case 66: // keyboard 'b'
+                setDetailsVisible(false);
+                break;
+            case 406: // blue button
+                props.unmount();
+                break;
+        }
+    };
+
+    const setDetailsVisible = (visible: boolean) => {
+        detailsVisible.current = visible;
+        updateCanvas();
     };
 
     const scrollUp = () => {
@@ -797,19 +744,19 @@ const TVGuide = (props: {
 
     const scrollToChannelPosition = (channelPosition: number, withAnimation: boolean) => {
         // start scrolling after padding position top
-        if (channelPosition < VERTICAL_SCROLL_TOP_PADDING_ITEM) {
+        if (channelPosition < verticalScrollTopPaddingItem) {
             setScrollY(0);
             setFocusedChannelPosition(channelPosition);
             return;
         }
 
         // stop scrolling before padding position bottom
-        const maxPosition = epgData.getChannelCount() - (VISIBLE_CHANNEL_COUNT - VERTICAL_SCROLL_TOP_PADDING_ITEM);
+        const maxPosition = epgData.getChannelCount() - (visibleChannelCount - verticalScrollTopPaddingItem);
 
         // scroll to channel position or max position
         const scrollTarget =
             (mChannelLayoutMargin + mChannelLayoutHeight) *
-            (Math.min(maxPosition, channelPosition) - VERTICAL_SCROLL_TOP_PADDING_ITEM);
+            (Math.min(maxPosition, channelPosition) - verticalScrollTopPaddingItem);
 
         if (!withAnimation) {
             setScrollY(scrollTarget);
@@ -871,7 +818,7 @@ const TVGuide = (props: {
         // set current time and event when mounted
         const targetTime = timePosition.current;
         const targetEvent = epgData.getEventAtTimestamp(focusedChannelPosition.current, targetTime);
-        targetEvent && scrollToEventPosition(epgData.getEventPosition(currentChannelPosition, targetEvent));
+        targetEvent && scrollToEventPosition(epgData.getEventPosition(focusedChannelPosition.current, targetEvent));
         resetBoundaries();
         setTimePosition(targetTime);
         setScrollX(getXFrom(targetTime - HOURS_IN_VIEWPORT_MILLIS / 2));

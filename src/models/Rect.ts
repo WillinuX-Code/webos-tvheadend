@@ -52,6 +52,13 @@ export default class Rect {
         return this.top + this.height / 2;
     }
 
+    /**
+     * true if both rects share some area
+     */
+    intersects(other: Rect) {
+        return this.left < other.right && this.right > other.left && this.top < other.bottom && this.bottom > other.top;
+    }
+
     clone() {
         return new Rect(this._top, this._left, this._bottom, this._right);
     }

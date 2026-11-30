@@ -38,7 +38,10 @@ export default class MockLunaServiceAdapter implements LunaServiceInterface {
     async getNetworkInfo() {
         return {
             returnValue: true,
-            isInternetConnectionAvailable: true
+            isInternetConnectionAvailable: true,
+            wired: { state: 'connected' },
+            wifi: { state: 'disconnected' },
+            wifiDirect: { state: 'disconnected' }
         } as ConnectionMgrResponse;
     }
 }

@@ -34,3 +34,11 @@ describe('EPGUtils.getEventsInTimeRange', () => {
         expect(EPGUtils.getEventsInTimeRange([event(0, 50), event(300, 400)], 100, 200)).toEqual([]);
     });
 });
+
+describe('EPGUtils.toTimeString', () => {
+    it('formats with the locale, also when the formatter is reused', () => {
+        const time = new Date(2020, 11, 8, 20, 15).getTime();
+        expect(EPGUtils.toTimeString(time, 'de-DE')).toBe('20:15');
+        expect(EPGUtils.toTimeString(time + 60 * 1000, 'de-DE')).toBe('20:16');
+    });
+});

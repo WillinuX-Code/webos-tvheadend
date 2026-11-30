@@ -2,6 +2,12 @@ import { TVHDataServiceParms } from "../services/TVHDataService";
 
 const STORAGE_TVH_SETTING_KEY = 'TVH_SETTINGS';
 const STORAGE_KEY_LAST_CHANNEL = 'lastChannel';
+const STORAGE_KEY_EPG_LAYOUT = 'epgLayout';
+
+export enum EPGLayout {
+    GRID = 'grid',
+    MAGAZINE = 'magazine'
+}
 
 export default class StorageHelper {
     static getTvhSettings = () => {
@@ -30,5 +36,14 @@ export default class StorageHelper {
 
     static setLastAudioTrackIndex = (channelName: string, index: number) => {
         localStorage.setItem(channelName, index.toString());
+    };
+
+    static getEpgLayout = (): EPGLayout => {
+        const layout = localStorage.getItem(STORAGE_KEY_EPG_LAYOUT);
+        return layout === EPGLayout.MAGAZINE ? EPGLayout.MAGAZINE : EPGLayout.GRID;
+    };
+
+    static setEpgLayout = (layout: EPGLayout) => {
+        localStorage.setItem(STORAGE_KEY_EPG_LAYOUT, layout);
     };
 }

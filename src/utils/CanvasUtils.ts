@@ -1,4 +1,4 @@
-import Rect from "../models/Rect";
+import Rect from '../models/Rect';
 
 export interface WriteTextOptions {
     fontSize?: number;
@@ -10,14 +10,32 @@ export interface WriteTextOptions {
     maxWidth?: number;
 }
 
+export interface KeyLegendEntry {
+    color?: string; // color of the remote key
+    key?: string; // name of the key, like OK or Back
+    label: string;
+}
+
 export default class CanvasUtils {
     static MEASURE_STRING = 'One interesting Measure String';
+    private static widthPerCharacter = new Map<string, number>();
+
+    static KEY_COLOR_RED = '#EF3343';
+    static KEY_COLOR_GREEN = '#46BB3E';
+    static KEY_COLOR_YELLOW = '#FBC821';
+    static KEY_COLOR_BLUE = '#4065B8';
 
     /**
      * Return character width approximation of current font
      */
     static getWidthPerCharacter(canvas: CanvasRenderingContext2D) {
-        return canvas.measureText(CanvasUtils.MEASURE_STRING).width / CanvasUtils.MEASURE_STRING.length;
+        // only depends on the font, but is needed for every shortened text
+        let width = CanvasUtils.widthPerCharacter.get(canvas.font);
+        if (width === undefined) {
+            width = canvas.measureText(CanvasUtils.MEASURE_STRING).width / CanvasUtils.MEASURE_STRING.length;
+            CanvasUtils.widthPerCharacter.set(canvas.font, width);
+        }
+        return width;
     }
 
     /**
@@ -139,6 +157,39 @@ export default class CanvasUtils {
         canvas.fillStyle = oldFillStyle;
         canvas.textAlign = oldTextAlign;
         canvas.textBaseline = oldTextBaseline;
+    }
+
+    /**
+     * Draws the remote keys with their labels in a row, starting at x and vertically centered at y
+     */
+    static drawKeyLegend(
+        canvas: CanvasRenderingContext2D,
+        entries: KeyLegendEntry[],
+        x: number,
+        y: number,
+        fontSize = 20,
+        textColor = '#cccccc'
+    ) {
+        const rectWidth = 20;
+        const padding = 7;
+        const entryPadding = 20;
+        const oldFont = canvas.font;
+        entries.forEach((entry) => {
+            if (entry.color) {
+                canvas.fillStyle = entry.color;
+                canvas.fillRect(x, y - 5, rectWidth, 10);
+                x += rectWidth + padding;
+            }
+            if (entry.key) {
+                CanvasUtils.writeText(canvas, entry.key, x, y, { fontSize, fillStyle: '#ffffff', isBold: true });
+                canvas.font = 'bold ' + fontSize + 'px Moonstone';
+                x += canvas.measureText(entry.key).width + padding;
+            }
+            CanvasUtils.writeText(canvas, entry.label, x, y, { fontSize, fillStyle: textColor });
+            canvas.font = fontSize + 'px Moonstone';
+            x += canvas.measureText(entry.label).width + entryPadding;
+        });
+        canvas.font = oldFont;
     }
 
     static drawDebugRect(canvas: CanvasRenderingContext2D, drawingRect: Rect) {

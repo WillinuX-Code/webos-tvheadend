@@ -438,3 +438,19 @@ body {
 .playerControls-button.pause:after {
     left: 18px;
 }
+
+.pausedHint {
+    position: absolute;
+    top: 40px;
+    left: 40px;
+    z-index: 10;
+    padding: 20px 30px;
+    font-size: 40px;
+    line-height: 32px;
+    color: #cccccc;
+    background-color: rgba(0, 0, 0, 0.7);
+}
+
+.pausedHint .playerControls-button {
+    vertical-align: top;
+}

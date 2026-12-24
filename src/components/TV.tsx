@@ -13,6 +13,8 @@ import EPGEvent from '../models/EPGEvent';
 import Spinner from '@enact/moonstone/Spinner';
 import { Panel } from '@enact/moonstone/Panels';
 import { AppViewState } from '../App';
+import Config from '../config/Config';
+import TimeshiftSession, { TimeshiftEnd } from '../services/TimeshiftSession';
 
 // By default the webOS player buffers ~3s of a live stream before playing, so the
 // first frame stays frozen. These undocumented media pipeline options (seconds) let
@@ -42,15 +44,21 @@ const TV = () => {
         tvhDataService,
         epgData,
         currentChannelPosition,
-        setCurrentChannelPosition
+        setCurrentChannelPosition,
+        persistentAuthToken
     } = useContext(AppContext);
 
     const tvWrapper = useRef<HTMLDivElement>(null);
     const video = useRef<HTMLVideoElement>(null);
     const timeoutChangeChannel = useRef<NodeJS.Timeout | null>(null);
+    const isTimeshiftPlaying = useRef(false);
+    const handleTimeshiftEnd = useRef<(reason: TimeshiftEnd) => void>(() => undefined);
     const audioTracksRef = useRef<AudioTrackList>();
     const textTracksRef = useRef<TextTrackList>();
 
+    const timeshift = useRef<TimeshiftSession | null>(null);
+
+    const [isPaused, setIsPaused] = useState(false);
     const [isVideoPlaying, setIsVideoPlaying] = useState(false);
     const [state, setState] = useState<State>(State.CHANNEL_INFO);
     const [channelNumberText, setChannelNumberText] = useState('');
@@ -130,6 +138,18 @@ const TV = () => {
                 epgEvent && toggleRecording(epgEvent);
                 break;
             }
+            case 19: // pause
+                event.stopPropagation();
+                isPaused ? resumeFromPause() : pauseLiveTv();
+                break;
+            case 415: // play
+                event.stopPropagation();
+                isPaused && resumeFromPause();
+                break;
+            case 413: // stop
+                event.stopPropagation();
+                timeshift.current && returnToLive();
+                break;
             case 461: // backbutton
                 event.stopPropagation();
                 setState(State.TV);
@@ -229,6 +249,8 @@ const TV = () => {
 
     const changeChannelPosition = (newChannelPosition: number) => {
         if (newChannelPosition === currentChannelPosition) {
+            // choosing the current channel again leaves paused tv
+            timeshift.current && returnToLive();
             return;
         }
         setCurrentChannelPosition(newChannelPosition);
@@ -277,7 +299,82 @@ const TV = () => {
         videoElement.load();
     };
 
-    const changeSource = (dataUrl: URL) => {
+    /** freeze the picture and record the channel in the meantime */
+    const pauseLiveTv = () => {
+        const videoElement = getMediaElement();
+        const channel = getCurrentChannel();
+        if (!videoElement || !channel || !tvhDataService || !isVideoPlaying) return;
+
+        videoElement.pause();
+        setIsPaused(true);
+
+        if (timeshift.current) {
+            // already behind live, the recording is still going on
+            timeshift.current.pause();
+            return;
+        }
+        timeshift.current = new TimeshiftSession(
+            tvhDataService,
+            Config.timeshiftRelayAdapter,
+            channel.getUUID(),
+            StorageHelper.getPauseLimit(),
+            (reason) => handleTimeshiftEnd.current(reason),
+            persistentAuthToken
+        );
+    };
+
+    const resumeFromPause = () => {
+        const session = timeshift.current;
+        const videoElement = getMediaElement();
+        if (!session || !videoElement) return;
+
+        session.resume();
+        setIsPaused(false);
+
+        if (isTimeshiftPlaying.current) {
+            videoElement.play();
+            return;
+        }
+        // the live stream is gone, go on with the recording
+        setIsVideoPlaying(false);
+        session.getSource().then(
+            (source) => {
+                // the channel could have been changed or paused again while waiting
+                if (timeshift.current !== session || isTimeshiftPlaying.current) return;
+                isTimeshiftPlaying.current = true;
+                changeSource(new URL(source.url), source.isMpegTs);
+            },
+            () => undefined // handled by the end callback of the session
+        );
+    };
+
+    /** stop and delete the recording of a paused channel, does not touch the player */
+    const endTimeshift = () => {
+        timeshift.current?.end();
+        timeshift.current = null;
+        isTimeshiftPlaying.current = false;
+        setIsPaused(false);
+    };
+
+    const returnToLive = () => {
+        const channel = getCurrentChannel();
+        channel && updateStreamSource(channel.getStreamUrl());
+    };
+
+    /** the recording is played to its end or broken */
+    const handleVideoEnd = () => {
+        isTimeshiftPlaying.current && returnToLive();
+    };
+
+    // called from timers, needs the state of the latest render
+    handleTimeshiftEnd.current = (reason: TimeshiftEnd) => {
+        tvhDataService?.showMessage(
+            reason === 'limit' ? 'Paused for too long, back to live TV' : 'Pause is not possible, back to live TV'
+        );
+        returnToLive();
+    };
+
+    const changeSource = (dataUrl: URL, isMpegTs = true) => {
         const videoElement = getMediaElement();
         if (!videoElement) return;
 
@@ -292,7 +389,8 @@ const TV = () => {
 
         // Add attributes to the created source element for media content.
         source.setAttribute('src', dataUrl.toString());
-        source.setAttribute('type', 'video/mp2t;mediaOption=' + mediaOption);
+        isMpegTs && source.setAttribute('type', 'video/mp2t;mediaOption=' + mediaOption);
+        source.addEventListener('error', handleVideoEnd);
         //source.setAttribute('src', 'https://www.w3schools.com/html/mov_bbb.mp4');
         //source.setAttribute('type', 'video/mp4');
         videoElement.appendChild(source);
@@ -319,6 +417,8 @@ const TV = () => {
     };
 
     const updateStreamSource = (streamUrl: URL) => {
+        endTimeshift();
+
         // show the channel info, if the channel was changed
         setState(State.CHANNEL_INFO);
 
@@ -332,6 +432,8 @@ const TV = () => {
         focus();
 
         return () => {
+            timeshift.current?.end();
+            timeshift.current = null;
             const videoElement = getMediaElement();
             if (!videoElement) return;
             resetPlayer(videoElement);
@@ -383,6 +485,7 @@ const TV = () => {
         // state changed to background -> stop playback
         if (appVisibilityState === AppVisibilityState.BACKGROUND) {
             console.log('TV: changed to background');
+            endTimeshift();
             const videoElement = getMediaElement();
             if (!videoElement) return;
             resetPlayer(videoElement);
@@ -391,6 +494,8 @@ const TV = () => {
         // state changed to foreground -> start playback
         if (appVisibilityState === AppVisibilityState.FOREGROUND) {
             console.log('TV: changed to foreground');
+            // the tv can cut the app off before a recording was deleted
+            tvhDataService && !timeshift.current && TimeshiftSession.cleanUp(tvhDataService);
             const currentChannel = getCurrentChannel();
             // manually call update because we want to start the channel as we
             // have in the context -> no context change -> no effect
@@ -413,6 +518,13 @@ const TV = () => {
         >
             {channelNumberText !== '' && (
                 <ChannelHeader channelNumberText={channelNumberText} unmount={() => setChannelNumberText('')} />
+            )}
+
+            {isPaused && (
+                <div className="pausedHint">
+                    <span className="playerControls-button pause" />
+                    Paused
+                </div>
             )}
 
             {!isVideoPlaying && <Spinner centered component={Panel}></Spinner>}
@@ -467,6 +579,8 @@ const TV = () => {
                 height={getHeight()}
                 preload="none"
                 onLoadedMetadata={handleLoadedMetaData}
+                onEnded={handleVideoEnd}
+                onError={handleVideoEnd}
             ></video>
         </div>
     );

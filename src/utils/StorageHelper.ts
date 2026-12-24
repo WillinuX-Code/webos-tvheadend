@@ -3,6 +3,8 @@ import { TVHDataServiceParms } from "../services/TVHDataService";
 const STORAGE_TVH_SETTING_KEY = 'TVH_SETTINGS';
 const STORAGE_KEY_LAST_CHANNEL = 'lastChannel';
 const STORAGE_KEY_EPG_LAYOUT = 'epgLayout';
+const STORAGE_KEY_PAUSE_LIMIT = 'pauseLimitMinutes';
+const DEFAULT_PAUSE_LIMIT = 60;
 
 export enum EPGLayout {
     GRID = 'grid',
@@ -36,6 +38,16 @@ export default class StorageHelper {
 
     static setLastAudioTrackIndex = (channelName: string, index: number) => {
         localStorage.setItem(channelName, index.toString());
+    };
+
+    /** minutes after which paused live tv is given up */
+    static getPauseLimit = (): number => {
+        const minutes = parseInt(localStorage.getItem(STORAGE_KEY_PAUSE_LIMIT) || '');
+        return minutes > 0 ? minutes : DEFAULT_PAUSE_LIMIT;
+    };
+
+    static setPauseLimit = (minutes: number) => {
+        localStorage.setItem(STORAGE_KEY_PAUSE_LIMIT, minutes.toString());
     };
 
     static getEpgLayout = (): EPGLayout => {

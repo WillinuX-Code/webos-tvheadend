@@ -74,6 +74,12 @@ interface FileServiceInterface {
     readEpgCache<T>(): Promise<EpgSuccessResponse<T>>;
 }
 
+interface TimeshiftRelayInterface {
+    /** returns the local stream url */
+    start(url: string): Promise<string>;
+    stop(): Promise<string>;
+}
+
 interface HttpProxyInterface {
     call<T>(params: ProxyRequestParams): Promise<T>;
     isAvailable(): Promise<boolean>;

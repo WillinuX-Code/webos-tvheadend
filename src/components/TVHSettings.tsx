@@ -22,6 +22,7 @@ const TVHSettings = (props: { unmount: () => void }) => {
         password: '',
         dvrUuid: 0
     });
+    const [pauseLimit, setPauseLimit] = useState(StorageHelper.getPauseLimit().toString());
     const tvhSettingsWrapper = useRef<HTMLDivElement>(null);
 
     const focus = () => tvhSettingsWrapper.current?.focus();
@@ -49,6 +50,12 @@ const TVHSettings = (props: { unmount: () => void }) => {
         setServiceParms({ ...serviceParms, tvhUrl: input.value });
         setIsValid(false);
         setConnectButtonEnabled(input.value.length > 0);
+    };
+
+    const handlePauseLimitChange = (input: HTMLInputElement) => {
+        setPauseLimit(input.value);
+        const minutes = parseInt(input.value);
+        minutes > 0 && StorageHelper.setPauseLimit(minutes);
     };
 
     const getDataService = () => {
@@ -132,6 +139,8 @@ const TVHSettings = (props: { unmount: () => void }) => {
                 <Button disabled={!isValid} backgroundOpacity="lightTranslucent" onClick={handleSave}>
                     Save
                 </Button>
+                <Heading spacing="auto">Give up paused live TV after (minutes)</Heading>
+                <Input value={pauseLimit} type="number" onChange={handlePauseLimitChange} placeholder="60" />
                 <br /> <br />
                 {testResults && (
                     <>

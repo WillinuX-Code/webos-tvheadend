@@ -7,6 +7,7 @@ import './styles/app.css';
 import AppContext, { AppVisibilityState } from './AppContext';
 import EPGChannel from './models/EPGChannel';
 import StorageHelper from './utils/StorageHelper';
+import TimeshiftSession from './services/TimeshiftSession';
 import Menu, { MenuItem } from './components/Menu';
 
 export enum AppViewState {
@@ -113,6 +114,9 @@ const App = () => {
                 setDebugInfo("Safe persistent auth token...");
                 safePersistentAuthToken(channels[0].getStreamUrl());
             }
+            // e.g. the tv was switched off while live tv was paused
+            TimeshiftSession.cleanUp(tvhDataService);
+
             setDebugInfo("Preload images...");
             // preload images
             preloadImages(channels);

@@ -5,6 +5,8 @@ import EPGChannelRecording, { EPGChannelRecordingKind } from '../models/EPGChann
 import EPGCacheService from './EPGCacheService';
 import WebOSService from './WebOSService';
 import Config from '../config/Config';
+import EPGUtils from '../utils/EPGUtils';
+import { TimeshiftRecording } from './TimeshiftSession';
 
 export interface TVHDataServiceParms {
     tvhUrl: string;
@@ -55,6 +57,9 @@ interface TVHRecordingEntry {
     channel_icon: string;
     channelname: string;
     url: string;
+    comment?: string;
+    filename?: string;
+    sched_status?: string;
     // and many more
 }
 
@@ -89,6 +94,11 @@ export default class TVHDataService {
     static API_DVR_FAILED = 'api/dvr/entry/grid_failed?duplicates=0';
     static API_DVR_RECORDINGS = 'api/dvr/entry/grid_finished?sort=disp_title';
     static API_DVR_DELETE = 'api/dvr/entry/remove?uuid=';
+    static API_DVR_CREATE = 'api/dvr/entry/create?conf=';
+    static API_DVR_GRID = 'api/dvr/entry/grid?limit=100&filter=';
+    static API_NODE_SAVE = 'api/idnode/save?node=';
+    // marks the hidden recordings that hold paused live tv
+    static TIMESHIFT_COMMENT = 'webos-tvheadend-timeshift';
     static M3U_PLAYLIST = 'playlist/%schannels';
 
     //private serviceAdapter = new LunaServiceAdapter();
@@ -324,6 +334,10 @@ export default class TVHDataService {
             })
             .then((response) => {
                 console.log('retrieved ' + recordingKind + ' recordings: %s', response.total);
+                // paused live tv is no recording of the user
+                response.entries = response.entries.filter(
+                    (entry) => entry.comment !== TVHDataService.TIMESHIFT_COMMENT
+                );
                 response.entries.map((entry) => (entry.kind = recordingKind));
                 return response;
             })
@@ -415,6 +429,80 @@ export default class TVHDataService {
         );
         channelRecording.addEvent(event);
         return channelRecording;
+    }
+
+    private callApi<T>(path: string) {
+        return this.httpProxyServiceAdapter.call<T>({
+            url: this.url + path,
+            user: this.user,
+            password: this.password
+        });
+    }
+
+    /**
+     * record a channel from now on to be able to pause it
+     *
+     * @param channelUuid
+     * @param stop epoch seconds, tvheadend ends the recording then if nobody extends it
+     * @returns uuid of the recording
+     */
+    async createTimeshift(channelUuid: string, stop: number): Promise<string> {
+        const conf = {
+            channel: channelUuid,
+            start: Math.floor(EPGUtils.getNow() / 1000) - 60,
+            stop: stop,
+            // minutes, 0 would mean the padding of the dvr profile
+            start_extra: 1,
+            stop_extra: 1,
+            disp_title: 'Paused live TV',
+            comment: TVHDataService.TIMESHIFT_COMMENT,
+            // forget the entry as soon as its file is removed
+            retention: 2147483646,
+            ...(this.dvrUuid ? { config_name: this.dvrUuid } : {})
+        };
+        const response = await this.callApi<{ uuid?: string }>(
+            TVHDataService.API_DVR_CREATE + encodeURIComponent(JSON.stringify(conf))
+        );
+        if (!response.uuid) {
+            throw new Error('no recording created');
+        }
+        return response.uuid;
+    }
+
+    async extendTimeshift(uuid: string, stop: number): Promise<void> {
+        await this.callApi(TVHDataService.API_NODE_SAVE + encodeURIComponent(JSON.stringify({ uuid, stop })));
+    }
+
+    async retrieveTimeshifts(): Promise<TimeshiftRecording[]> {
+        const filter = [{ field: 'comment', type: 'string', value: TVHDataService.TIMESHIFT_COMMENT }];
+        const response = await this.callApi<{ entries: (TVHRecordingEntry & { uuid: unknown })[] }>(
+            TVHDataService.API_DVR_GRID + encodeURIComponent(JSON.stringify(filter))
+        );
+        return response.entries
+            .filter((entry) => entry.comment === TVHDataService.TIMESHIFT_COMMENT)
+            .map((entry) => ({
+                uuid: String(entry.uuid),
+                filename: entry.filename || '',
+                isRecording: (entry.sched_status || '').indexOf('recording') === 0
+            }));
+    }
+
+    /** stop the recording and delete its file */
+    async deleteTimeshift(uuid: string): Promise<void> {
+        await this.callApi(TVHDataService.API_DVR_DELETE + uuid);
+        // remove ignores recordings that did not start yet
+        if ((await this.retrieveTimeshifts()).some((recording) => recording.uuid === uuid)) {
+            await this.callApi(TVHDataService.API_DVR_CANCEL + uuid);
+            await this.callApi(TVHDataService.API_DVR_DELETE + uuid).catch(() => undefined);
+        }
+    }
+
+    getTimeshiftUrl(uuid: string, authToken?: string) {
+        return this.url + 'dvrfile/' + uuid + (authToken ? '?auth=' + authToken : '');
+    }
+
+    showMessage(message: string) {
+        this.webosService.showToastMessage(message);
     }
 
     async retrieveDVRConfig() {
